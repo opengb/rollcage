@@ -48,6 +48,55 @@ user=> (rollcage/setup-uncaught-exception-handler r)
 See the full [API docs](https://cljdoc.org/d/circleci/rollcage/CURRENT) for more
 information.
 
+## Ring Middleware
+
+Rollcage includes Ring middleware to automatically report exceptions:
+
+```Clojure
+(require '[circleci.rollcage.ring-middleware :as middleware])
+
+(def app
+  (-> handler
+      (middleware/wrap-rollbar rollcage-client)))
+```
+
+### Filtering Bot/Crawler Requests
+
+To avoid polluting your Rollbar with errors from bots and crawlers, you can
+enable bot filtering:
+
+```Clojure
+(def app
+  (-> handler
+      (middleware/wrap-rollbar rollcage-client {:ignore-bots? true})))
+```
+
+You can also provide custom bot detection patterns:
+
+```Clojure
+(def app
+  (-> handler
+      (middleware/wrap-rollbar rollcage-client
+        {:ignore-bots? true
+         :bot-patterns [#"(?i)my-custom-bot" #"(?i)another-crawler"]})))
+```
+
+Or use a custom predicate to ignore specific requests:
+
+```Clojure
+(def app
+  (-> handler
+      (middleware/wrap-rollbar rollcage-client
+        {:ignore-request? #(= "/health" (:uri %))})))
+```
+
+The `bot-request?` function is also available for use in your own code:
+
+```Clojure
+(middleware/bot-request? request)  ; uses default patterns
+(middleware/bot-request? request [#"MyBot"])  ; uses custom patterns
+```
+
 ## Contributing
 
 If you would like to contibute to the project, please [log an issue](https://cljdoc.org/d/circleci/rollcage/CURRENT) to discuss the feature/bug before submitting a pull request.
